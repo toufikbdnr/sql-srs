@@ -1,0 +1,673 @@
+# Exercises, in order. The answer of exercise N is in answers/N.sql.
+
+[[exercises]]
+id = 1
+difficulty = "easy"
+title = "Drinks and snacks"
+question = "Pair each drink with each food item, so that every possible menu appears once."
+tables = ["beverages", "food_items"]
+themes = ["CROSS JOIN"]
+
+[[exercises]]
+id = 2
+difficulty = "easy"
+title = "Sizes and brands"
+question = "Build the full catalogue: one row for each size of each brand."
+tables = ["sizes", "trademarks"]
+themes = ["CROSS JOIN"]
+
+[[exercises]]
+id = 3
+difficulty = "easy"
+title = "Quarter hours"
+question = "Generate all the time slots of the day, one per quarter of an hour. Sort them by hour, then by quarter."
+tables = ["hours", "quarters"]
+themes = ["CROSS JOIN", "ORDER BY"]
+
+[[exercises]]
+id = 4
+difficulty = "easy"
+title = "Salaries and seniorities"
+question = "Combine each row of `salaries` with each row of `seniorities`, even when the employees differ."
+tables = ["salaries", "seniorities"]
+themes = ["CROSS JOIN"]
+
+[[exercises]]
+id = 5
+difficulty = "easy"
+title = "Pokemon abilities"
+question = "Return the name, the type and the ability of each Pokemon. Call the first column `pokemon_name`."
+tables = ["pokemon_info", "pokemon_abilities"]
+themes = ["INNER JOIN"]
+
+[[exercises]]
+id = 6
+difficulty = "easy"
+title = "Detailed orders"
+question = "Attach to each order the product and the quantity it contains."
+tables = ["orders_data", "order_details_data"]
+themes = ["INNER JOIN"]
+
+[[exercises]]
+id = 7
+difficulty = "medium"
+title = "Orders by customer"
+question = "Return all the customers with their orders and the content of these orders. Keep the customers who never ordered."
+tables = ["orders_data", "order_details_data", "customers_data"]
+themes = ["LEFT JOIN"]
+
+[[exercises]]
+id = 8
+difficulty = "medium"
+title = "Products ordered by customer"
+question = "Extend the previous idea: return all the customers with their orders, the content of these orders and the name and price of the products. Keep the customers without orders, and sort by `customer_id`."
+tables = ["orders_data", "order_details_data", "customers_data", "products_data"]
+themes = ["LEFT JOIN"]
+
+[[exercises]]
+id = 9
+difficulty = "medium"
+title = "Sales of one division"
+question = "Return the sales made by division 2, together with the category and the division of each product."
+tables = ["product_sales", "products", "product_categories", "division_categories"]
+themes = ["LEFT JOIN"]
+
+[[exercises]]
+id = 10
+difficulty = "easy"
+title = "OnePlus 9 sales"
+question = "Return the sales of the product named `OnePlus 9`, together with its price and name."
+tables = ["product_sales", "products", "product_categories", "division_categories"]
+themes = ["LEFT JOIN"]
+
+[[exercises]]
+id = 11
+difficulty = "easy"
+title = "Customers and their stores"
+question = "Return all the customers with the store they go to. Keep the customers without a store."
+tables = ["customers_data_2", "stores_data_2"]
+themes = ["LEFT JOIN"]
+
+[[exercises]]
+id = 12
+difficulty = "medium"
+title = "Customers, stores and products"
+question = "Return all the customers with their store and the identifiers of the products it sells. Keep the customers without a store."
+tables = ["customers_data_2", "stores_data_2", "store_products_data_2"]
+themes = ["LEFT JOIN"]
+
+[[exercises]]
+id = 13
+difficulty = "hard"
+title = "Customers, stores and product details"
+question = "Return all the customers with their store and the details of the products it sells. Keep the customers without a store, and the products that no store sells."
+tables = ["customers_data_2", "stores_data_2", "store_products_data_2", "products_data_2"]
+themes = ["OUTER JOIN"]
+
+[[exercises]]
+id = 14
+difficulty = "medium"
+title = "Employees and managers"
+question = "Put each employee next to their manager, both taken from the same table. Keep the employee who has no manager."
+tables = ["employees"]
+themes = ["LEFT JOIN", "SELF JOIN"]
+
+[[exercises]]
+id = 15
+difficulty = "hard"
+title = "Customers two days in a row"
+question = "Find the customers who ordered on two consecutive days. Return both orders with their dates."
+tables = ["sales"]
+themes = ["INNER JOIN", "SELF JOIN"]
+
+[[exercises]]
+id = 16
+difficulty = "hard"
+title = "Benjamin in meetings"
+question = "List the meetings that Benjamin attends, with one row for each other person in the room. Show the duration next to both names."
+tables = ["merged_df", "durations_df"]
+themes = ["SELF JOIN", "INNER JOIN"]
+
+[[exercises]]
+id = 17
+difficulty = "easy"
+title = "Maths and philosophy averages"
+question = "Compute the average grade in philosophy and in maths."
+tables = ["grades"]
+themes = ["AVG"]
+
+[[exercises]]
+id = 18
+difficulty = "easy"
+title = "Best place to buy in Lille"
+question = "Compute the average price in each of the two neighborhoods, to see which one is cheaper."
+tables = ["lille_prices"]
+themes = ["AVG"]
+
+[[exercises]]
+id = 19
+difficulty = "easy"
+title = "Total sales by customer"
+question = "Compute how much each customer spent in total."
+tables = ["sales_19"]
+themes = ["SUM", "GROUP BY"]
+
+[[exercises]]
+id = 20
+difficulty = "easy"
+title = "Average price by neighborhood"
+question = "Compute the average price of the flats in each neighborhood."
+tables = ["flat_sales"]
+themes = ["AVG", "GROUP BY"]
+
+[[exercises]]
+id = 21
+difficulty = "medium"
+title = "Average price with missing neighborhoods"
+question = "Compute the average price of the flats in each neighborhood. Show `unknown` when the neighborhood is missing."
+tables = ["flat_sales"]
+themes = ["AVG", "GROUP BY", "COALESCE"]
+
+[[exercises]]
+id = 22
+difficulty = "easy"
+title = "Sales by town"
+question = "Count the apartment sales in each town."
+tables = ["apartment_sales"]
+themes = ["GROUP BY", "COUNT"]
+
+[[exercises]]
+id = 23
+difficulty = "medium"
+title = "Average price by town"
+question = "Compute the average sale price in each town, converted to an integer."
+tables = ["apartment_sales"]
+themes = ["GROUP BY", "AVG", "CAST"]
+
+[[exercises]]
+id = 24
+difficulty = "medium"
+title = "Average price and sales by town"
+question = "Compute the average sale price, converted to an integer, and the number of sales in each town."
+tables = ["apartment_sales"]
+themes = ["GROUP BY", "AVG", "CAST", "COUNT"]
+
+[[exercises]]
+id = 25
+difficulty = "medium"
+title = "Towns with more than 10 sales"
+question = "Compute the average sale price, converted to an integer, and the number of sales in each town. Keep only the towns with more than 10 sales."
+tables = ["apartment_sales"]
+themes = ["GROUP BY", "AVG", "CAST", "COUNT", "HAVING"]
+
+[[exercises]]
+id = 26
+difficulty = "hard"
+title = "Benjamin's longest meetings"
+question = "Compute the average duration of the meetings that Benjamin shares with each colleague."
+tables = ["merged_df", "durations_df"]
+themes = ["CTE", "AVG", "GROUP BY"]
+
+[[exercises]]
+id = 27
+difficulty = "easy"
+title = "Count rows with nulls"
+question = "Count all the rows for each value of `col1`, whether `col2` is null or not."
+tables = ["df_27"]
+themes = ["COUNT", "GROUP BY"]
+
+[[exercises]]
+id = 28
+difficulty = "easy"
+title = "Count rows without nulls"
+question = "Count the rows for each value of `col1`, leaving out those where `col2` is null."
+tables = ["df_27"]
+themes = ["COUNT", "GROUP BY"]
+
+[[exercises]]
+id = 29
+difficulty = "medium"
+title = "Order size"
+question = "Label each order in a new column: `Small` when the amount is below 200, `Medium` from 200 to below 800, `Large` from 800."
+tables = ["new_orders"]
+themes = ["CASE WHEN"]
+
+[[exercises]]
+id = 30
+difficulty = "medium"
+title = "Raise the wages"
+question = "Compute the new wage of each employee after a raise of 10% in SALES, 5% in HR and 3% in IT. The other wages do not change."
+tables = ["wages"]
+themes = ["CASE WHEN"]
+
+[[exercises]]
+id = 31
+difficulty = "medium"
+title = "Wage ranges"
+question = "Put each wage in a range: `Low` up to 50000, `Medium` below 90000, `High` from 90000. Then compute the average wage for each department and range."
+tables = ["wages"]
+themes = ["CTE", "CASE WHEN", "GROUP BY", "AVG"]
+
+[[exercises]]
+id = 32
+difficulty = "medium"
+title = "Discounts"
+question = "Compute the revenue (quantity times unit price) for each discount code. `DISCOUNT10` takes 10% off and `DISCOUNT20` takes 20% off; the other codes have no effect. Return the revenue only."
+tables = ["discounted"]
+themes = ["CTE", "GROUP BY", "CASE WHEN", "SUM"]
+
+[[exercises]]
+id = 33
+difficulty = "medium"
+title = "Wage ranges with headcount"
+question = "Put each wage in a range: `Low` up to 50000, `Medium` below 90000, `High` from 90000. Then count the employees and compute the average wage for each department and range."
+tables = ["wages"]
+themes = ["CTE", "GROUP BY", "CASE WHEN", "AVG", "COUNT"]
+
+[[exercises]]
+id = 34
+difficulty = "medium"
+title = "Riverton's wins"
+question = "Count the matches that Riverton won at home and away, in two columns. `FTHG` and `FTAG` are the goals of the home and away teams."
+tables = ["season_1011"]
+themes = ["COUNT", "CASE WHEN", "GROUP BY"]
+
+[[exercises]]
+id = 35
+difficulty = "medium"
+title = "Riverton's win rate"
+question = "Compute the share of its home matches and of its away matches that Riverton won, between 0 and 1. `FTHG` and `FTAG` are the goals of the home and away teams."
+tables = ["season_1011"]
+themes = ["CASE WHEN", "GROUP BY", "AVG"]
+
+[[exercises]]
+id = 36
+difficulty = "easy"
+title = "Red Bull sales by store"
+question = "Compute the total amount of `redbull` sold in each store."
+tables = ["stores_3"]
+themes = ["WHERE", "GROUP BY", "SUM"]
+
+[[exercises]]
+id = 37
+difficulty = "hard"
+title = "Red Bull share of sales"
+question = "Compute the `redbull` sales of each store, its total sales, and the share of `redbull` in this total."
+tables = ["stores_3"]
+themes = ["WHERE", "GROUP BY", "SUM", "CTE"]
+
+[[exercises]]
+id = 38
+difficulty = "hard"
+title = "Sales by product with store totals"
+question = "Compute the sales of each product in each store, and add one row per store for all its products, labelled `all_products`. Sort by store."
+tables = ["stores_3"]
+themes = ["GROUP BY", "SUM", "GROUPING SETS", "ORDER BY", "COALESCE"]
+
+[[exercises]]
+id = 39
+difficulty = "easy"
+title = "Sales by product and store"
+question = "Compute the sales of each product in each store."
+tables = ["stores_3"]
+themes = ["GROUP BY", "SUM"]
+
+[[exercises]]
+id = 40
+difficulty = "easy"
+title = "Sales by store"
+question = "Compute the total sales of each store. Add a `product_name` column that is always null, so that the result has the same columns as the detail by product."
+tables = ["stores_3"]
+themes = ["GROUP BY", "SUM"]
+
+[[exercises]]
+id = 41
+difficulty = "hard"
+title = "Red Bull against the whole store"
+question = "Put the `redbull` sales of each store next to its total sales, labelled `whole_store`, and compute the ratio between the two. Sort by store."
+tables = ["stores_3"]
+themes = ["COALESCE", "SUM", "GROUP BY", "GROUPING SETS", "ORDER BY", "INNER JOIN", "WHERE"]
+
+[[exercises]]
+id = 42
+difficulty = "medium"
+title = "Population by year and region"
+question = "Compute the population of each region for each year, and add one row per year for all the regions."
+tables = ["region_population"]
+themes = ["GROUPING SETS", "GROUP BY"]
+
+[[exercises]]
+id = 43
+difficulty = "medium"
+title = "Population from the departments"
+question = "Start from the departments. Compute the population of each region for each year, and add one row per year for all the regions. Sort by region, then by year."
+tables = ["department_population"]
+themes = ["GROUPING SETS", "GROUP BY", "ORDER BY"]
+
+[[exercises]]
+id = 44
+difficulty = "medium"
+title = "IT payroll"
+question = "Compute the sum of the wages in IT and the sum of all the wages, in two columns of the same row."
+tables = ["wages"]
+themes = ["SUM", "FILTER", "WHERE"]
+
+[[exercises]]
+id = 45
+difficulty = "medium"
+title = "Red Bull and total sales"
+question = "Compute the `redbull` sales and the total sales of each store, in two columns."
+tables = ["stores_3"]
+themes = ["SUM", "FILTER", "WHERE", "GROUP BY"]
+
+[[exercises]]
+id = 46
+difficulty = "medium"
+title = "Paris region population"
+question = "Compute the population of the Paris region (`IDF`) and of all the regions for each year, in two columns."
+tables = ["department_population"]
+themes = ["SUM", "FILTER", "GROUP BY"]
+
+[[exercises]]
+id = 47
+difficulty = "hard"
+title = "Population by department"
+question = "Compute the population by year, region and department. Add the subtotals by year and region, and the totals by year. Sort by year, region and department."
+tables = ["department_population"]
+themes = ["SUM", "ORDER BY", "GROUP BY", "GROUPING SETS"]
+
+[[exercises]]
+id = 48
+difficulty = "hard"
+title = "Population cube"
+question = "Compute the population for every combination of year, region and department, with all the possible subtotals. Sort by year, region and department."
+tables = ["department_population"]
+themes = ["SUM", "ORDER BY", "GROUP BY", "CUBE"]
+
+[[exercises]]
+id = 49
+difficulty = "easy"
+title = "Total refunds"
+question = "Compute the total amount refunded."
+tables = ["healthcare"]
+themes = ["SUM"]
+
+[[exercises]]
+id = 50
+difficulty = "easy"
+title = "Refunds by contract"
+question = "Compute the amount refunded for each type of contract."
+tables = ["healthcare"]
+themes = ["SUM", "GROUP BY"]
+
+[[exercises]]
+id = 51
+difficulty = "medium"
+title = "Refunds by contract and by treatment"
+question = "Compute the amount refunded for each type of contract, then for each type of treatment. Stack the two results in one table."
+tables = ["healthcare"]
+themes = ["SUM", "GROUP BY"]
+
+[[exercises]]
+id = 52
+difficulty = "medium"
+title = "Refund subtotals"
+question = "Compute the amount refunded for each contract and treatment. Add a subtotal for each contract and a grand total, then sort by contract and treatment."
+tables = ["healthcare"]
+themes = ["SUM", "GROUP BY", "ROLLUP", "ORDER BY"]
+
+[[exercises]]
+id = 53
+difficulty = "medium"
+title = "Refund cube"
+question = "Compute the amount refunded for each contract and treatment. Add the subtotals by contract, the subtotals by treatment and a grand total, then sort by contract and treatment."
+tables = ["healthcare"]
+themes = ["SUM", "GROUP BY", "CUBE", "ORDER BY"]
+
+[[exercises]]
+id = 54
+difficulty = "medium"
+title = "Refund rollup"
+question = "Compute the amount refunded by contract, treatment, age group, gender and year. Add a subtotal at each level of this hierarchy, then sort by the same columns."
+tables = ["healthcare"]
+themes = ["SUM", "GROUP BY", "ROLLUP", "ORDER BY"]
+
+[[exercises]]
+id = 55
+difficulty = "easy"
+title = "Total weight"
+question = "Compute the total weight of the furniture."
+tables = ["furniture_data"]
+themes = ["SUM"]
+
+[[exercises]]
+id = 56
+difficulty = "medium"
+title = "Total weight on every row"
+question = "Keep all the rows, and add a column with the total weight of the furniture."
+tables = ["furniture_data"]
+themes = ["SUM", "OVER"]
+
+[[exercises]]
+id = 57
+difficulty = "medium"
+title = "Running weight"
+question = "Keep all the rows, and add a column that sums the weights one after the other, in the alphabetical order of the items."
+tables = ["furniture_data"]
+themes = ["SUM", "OVER", "ORDER BY"]
+
+[[exercises]]
+id = 58
+difficulty = "medium"
+title = "Running weight, reversed"
+question = "Keep all the rows, and add a column that sums the weights one after the other, in the reverse alphabetical order of the items."
+tables = ["furniture_data"]
+themes = ["SUM", "OVER", "ORDER BY", "DESC"]
+
+[[exercises]]
+id = 59
+difficulty = "easy"
+title = "Visitor count"
+question = "Compute the total number of visitors."
+tables = ["door_sensor"]
+themes = ["SUM"]
+
+[[exercises]]
+id = 60
+difficulty = "medium"
+title = "Visitor count on every row"
+question = "Keep all the rows, and add a column with the total number of visitors. Sort by weekday."
+tables = ["door_sensor"]
+themes = ["SUM", "OVER", "ORDER BY"]
+
+[[exercises]]
+id = 61
+difficulty = "medium"
+title = "Running visitor count"
+question = "Keep all the rows, and add a column with the number of visitors since the first day. Sort by date."
+tables = ["door_sensor"]
+themes = ["SUM", "OVER", "ORDER BY"]
+
+[[exercises]]
+id = 62
+difficulty = "medium"
+title = "Running visitor average"
+question = "Keep all the rows, and add a column with the average number of visitors since the first day. Sort by date."
+tables = ["door_sensor"]
+themes = ["AVG", "OVER", "ORDER BY"]
+
+[[exercises]]
+id = 63
+difficulty = "medium"
+title = "Running sales statistics"
+question = "Compute the sum, the count and the average of the daily sales since the first day, for each date."
+tables = ["sales_data"]
+themes = ["SUM", "OVER", "ORDER BY", "COUNT", "AVG"]
+
+[[exercises]]
+id = 64
+difficulty = "medium"
+title = "Three-day total"
+question = "Compute the sales of the day and the two days before, for each date. Show the total since the first day too."
+tables = ["sales_data"]
+themes = ["SUM", "OVER", "ORDER BY", "ROWS BETWEEN", "PRECEDING", "CURRENT ROW"]
+
+[[exercises]]
+id = 65
+difficulty = "medium"
+title = "Day before, day after"
+question = "Compute the total and the average of the sales over three days for each date: the day before, the day itself and the day after."
+tables = ["sales_data"]
+themes = ["SUM", "OVER", "ORDER BY", "AVG", "ROWS BETWEEN", "PRECEDING", "FOLLOWING"]
+
+[[exercises]]
+id = 66
+difficulty = "medium"
+title = "Five-day average"
+question = "Compute the average of the sales over five days for each date, from two days before to two days after."
+tables = ["sales_data"]
+themes = ["AVG", "OVER", "ORDER BY", "ROWS BETWEEN", "PRECEDING", "FOLLOWING"]
+
+[[exercises]]
+id = 67
+difficulty = "medium"
+title = "Seven-day average"
+question = "Keep all the rows, and add a column with the average number of visitors over the current row and the six before, by date."
+tables = ["door_sensor"]
+themes = ["AVG", "ORDER BY", "OVER", "ROWS BETWEEN", "PRECEDING", "CURRENT ROW"]
+
+[[exercises]]
+id = 68
+difficulty = "hard"
+title = "Seven-day average, step by step"
+question = "Compute the seven-day average by hand: the sum and the count over the current row and the six before, then their ratio. Add the average computed by SQL, to check that both agree."
+tables = ["door_sensor"]
+themes = ["SUM", "ORDER BY", "OVER", "ROWS BETWEEN", "PRECEDING", "CURRENT ROW", "COUNT", "AVG"]
+
+[[exercises]]
+id = 69
+difficulty = "hard"
+title = "Visitor alert threshold"
+question = "Add the average number of visitors over the current row and the six before, by date. Then add an alert threshold equal to 80% of this average."
+tables = ["door_sensor"]
+themes = ["AVG", "ORDER BY", "OVER", "ROWS BETWEEN", "PRECEDING", "CURRENT ROW"]
+
+[[exercises]]
+id = 70
+difficulty = "easy"
+title = "Highest wage by department"
+question = "Find the highest wage of each department."
+tables = ["wages"]
+themes = ["MAX", "GROUP BY"]
+
+[[exercises]]
+id = 71
+difficulty = "medium"
+title = "Highest wage on every row"
+question = "Keep all the employees, and add a column with the highest wage of their department. Sort by department."
+tables = ["wages"]
+themes = ["MAX", "OVER", "PARTITION BY", "ORDER BY"]
+
+[[exercises]]
+id = 72
+difficulty = "medium"
+title = "Average wage on every row"
+question = "Keep all the employees, and add a column with the average wage of their department. Sort by department."
+tables = ["wages"]
+themes = ["AVG", "OVER", "PARTITION BY", "ORDER BY"]
+
+[[exercises]]
+id = 73
+difficulty = "hard"
+title = "Below the highest wage"
+question = "Find the employees who earn less than the best paid person of their department. Show whether they have the highest wage (always false here), the highest wage of the department, and the highest wage among the rows left."
+tables = ["wages"]
+themes = ["CTE", "MAX", "OVER", "PARTITION BY", "ORDER BY"]
+
+[[exercises]]
+id = 74
+difficulty = "hard"
+title = "Same weekday average"
+question = "Compare each day with the same day of the past weeks: add the average number of visitors over the current row and the six before with the same weekday. Then add a threshold equal to 80% of this average."
+tables = ["door_sensor"]
+themes = ["AVG", "OVER", "PARTITION BY", "ROWS BETWEEN", "PRECEDING", "CURRENT ROW"]
+
+[[exercises]]
+id = 75
+difficulty = "medium"
+title = "Row numbers"
+question = "Add a column that numbers all the employees, in the order of the table. Sort by department."
+tables = ["wages_2"]
+themes = ["ROW_NUMBER", "OVER", "ORDER BY"]
+
+[[exercises]]
+id = 76
+difficulty = "medium"
+title = "Row numbers by department"
+question = "Add a column that numbers the employees, starting again from 1 in each department."
+tables = ["wages_2"]
+themes = ["ROW_NUMBER", "OVER", "PARTITION BY"]
+
+[[exercises]]
+id = 77
+difficulty = "medium"
+title = "Row numbers by gender"
+question = "Add a column that numbers the employees, starting again from 1 for each gender."
+tables = ["wages_2"]
+themes = ["ROW_NUMBER", "OVER", "PARTITION BY"]
+
+[[exercises]]
+id = 78
+difficulty = "medium"
+title = "Top wages by department"
+question = "Number the employees of each department from the highest wage to the lowest, by name when wages are equal. Sort by department and number, and keep the first 10 rows."
+tables = ["wages_2"]
+themes = ["ROW_NUMBER", "OVER", "PARTITION BY", "ORDER BY", "DESC", "LIMIT"]
+
+[[exercises]]
+id = 79
+difficulty = "medium"
+title = "Top wages by gender"
+question = "Number the employees of each gender from the highest wage to the lowest, by name when wages are equal. Sort by gender and number, and keep the first 10 rows."
+tables = ["wages_2"]
+themes = ["ROW_NUMBER", "OVER", "PARTITION BY", "ORDER BY", "DESC", "LIMIT"]
+
+[[exercises]]
+id = 80
+difficulty = "medium"
+title = "Wage rank by department"
+question = "Rank the employees of each department from the highest wage to the lowest. Equal wages share a rank, and the next rank is skipped."
+tables = ["wages_2"]
+themes = ["RANK", "OVER", "PARTITION BY", "ORDER BY", "DESC"]
+
+[[exercises]]
+id = 81
+difficulty = "medium"
+title = "Dense wage rank by department"
+question = "Rank the employees of each department from the highest wage to the lowest. Equal wages share a rank, and no rank is skipped."
+tables = ["wages_2"]
+themes = ["DENSE_RANK", "OVER", "PARTITION BY", "ORDER BY", "DESC"]
+
+[[exercises]]
+id = 82
+difficulty = "medium"
+title = "Dense wage rank by gender"
+question = "Rank the employees of each gender from the highest wage to the lowest. Equal wages share a rank, and no rank is skipped."
+tables = ["wages_2"]
+themes = ["DENSE_RANK", "OVER", "PARTITION BY", "ORDER BY", "DESC"]
+
+[[exercises]]
+id = 83
+difficulty = "hard"
+title = "Filter on a rank?"
+question = "Rank the wages of each department without skipping ranks. Then try to keep only rank 2 with `WHERE` or `HAVING`, and find out why it fails. The expected result is the ranking without a filter."
+tables = ["wages_2"]
+themes = ["DENSE_RANK", "OVER", "PARTITION BY", "DESC"]
+
+[[exercises]]
+id = 84
+difficulty = "hard"
+title = "Second highest wages"
+question = "Find the employees with the second highest wage of their department. Rank the wages without skipping ranks, and filter with `QUALIFY`."
+tables = ["wages_2"]
+themes = ["DENSE_RANK", "OVER", "PARTITION BY", "DESC", "ORDER BY", "QUALIFY"]

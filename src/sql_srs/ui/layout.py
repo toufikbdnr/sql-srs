@@ -37,6 +37,10 @@ STYLE = """
 /* As high as the list on the right, which is hidden after a success. */
 .st-key-exercise-title { min-height: 2.5rem; }
 [class*="st-key-card-"] { background: #161b22; }
+/* The titles of the exercises, in line with their buttons and not grey. */
+.st-key-card-list summary { min-height: 2.5rem; align-items: center; }
+.st-key-card-list summary, .st-key-card-list summary * { opacity: 1; }
+.st-key-card-list summary strong { color: #e6e9ef; }
 [data-testid^="stBaseButton-primary"]:not(:disabled) { color: #1c0f04; }
 [data-testid^="stBaseButton-primary"] p { font-weight: 600; }
 [data-testid="stProgressBarTrack"] { background: #2b323d; }

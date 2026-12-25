@@ -8,7 +8,6 @@ import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from sql_srs import paths
-from sql_srs.exercises.library import load_exercises
 from sql_srs.models import DailyPlan, Progress
 from sql_srs.storage import SqliteStore
 from sql_srs.ui import practice
@@ -175,26 +174,21 @@ def test_dashboard_shows_charts_after_a_review(start_exercise, open_page):
 
 
 def titles(app):
-    """Titles of the exercise cards on screen."""
-    known = {f"**{exercise.title}**" for exercise in load_exercises().values()}
-    return [m.value.strip("*") for m in app.markdown if m.value in known]
+    """Titles of the exercises listed on screen."""
+    return [e.label.split("**")[1] for e in app.expander]
 
 
-def test_filters_open_the_sections_that_match(open_page):
-    store().save_progress(75, Progress(7, reviews=7))
-    store().save_progress(76, Progress(0, reviews=1, due=TODAY))
+def test_exercises_are_listed_by_topic_or_found_by_title(open_page):
     app = open_page("exercises")
-    assert len(titles(app)) == 16  # the joins, the only section open
-    app.text_input[0].set_value("row NUMBERS").run()
-    assert len(titles(app)) == 3
-    app.selectbox(key="status_filter").set_value("Mastered").run()
-    assert titles(app) == ["Row numbers"]
-    app.selectbox(key="status_filter").set_value("In progress").run()
-    assert titles(app) == ["Row numbers by department"]
-    app.selectbox(key="difficulty_filter").set_value("hard").run()
-    assert app.subheader[1].value == "No exercise matches these filters"
-    click(app, "Clear the filters")
-    assert len(titles(app)) == 16
+    assert len(titles(app)) == 16  # the joins
+    app.button_group(key="topic").set_value("Ranking").run()
+    assert len(titles(app)) == 10
+    app.text_input[0].set_value("red BULL").run()
+    assert len(titles(app)) == 4  # in several topics
+    app.text_input[0].set_value("zzz").run()
+    assert app.subheader[1].value == "No exercise has this title"
+    click(app, "Clear the search")
+    assert len(titles(app)) == 10
 
 
 def test_only_the_differences_can_be_shown(start_exercise):
@@ -263,13 +257,16 @@ def test_summary_is_shown_when_every_exercise_is_done(start_exercise):
 
 def test_exercise_can_be_added_to_tomorrow_and_removed(open_page):
     app = open_page("exercises")
-    assert app.subheader[0].value.endswith("Tomorrow's review: 5 exercises")
-    click(app, "Add to tomorrow's review")
+    review = "Tomorrow's review: 5 exercises"
+    assert app.subheader[0].value.endswith(f"{review}, all picked automatically")
+    click(app, "Add")
     assert store().load_added() == (1,)
-    assert "1 added by you" in app.caption[1].value
-    click(app, "Undo")
+    assert app.subheader[0].value.endswith(
+        f"{review}, 1 chosen by you, 4 picked automatically"
+    )
+    click(app, "Remove")
     assert store().load_added() == ()
-    assert "added" not in app.caption[1].value
+    assert app.subheader[0].value.endswith(f"{review}, all picked automatically")
 
 
 def test_exercise_already_due_cannot_be_added(open_page):

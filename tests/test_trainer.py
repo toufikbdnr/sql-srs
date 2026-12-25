@@ -109,8 +109,9 @@ def test_added_exercises_are_limited_and_counted_once(store):
 def test_tomorrow_is_foreseen_as_it_will_be_drawn(store):
     store.save_progress(1, Progress(level=1, due=TODAY + timedelta(days=1)))
     trainer = open_app(store)
-    assert trainer.tomorrow() == Tomorrow(due=1, added=0, new=4)
+    assert trainer.tomorrow() == Tomorrow(chosen=0, automatic=5)
     trainer.add_to_tomorrow(2)
+    assert trainer.tomorrow() == Tomorrow(chosen=1, automatic=4)
     trainer.add_to_tomorrow(1)  # already due: not counted twice
-    assert trainer.tomorrow() == Tomorrow(due=1, added=1, new=3)
+    assert trainer.tomorrow() == Tomorrow(chosen=2, automatic=3)
     assert len(open_app(store, days=1).plan().exercise_ids) == 5

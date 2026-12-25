@@ -87,9 +87,7 @@ class Trainer:
         day = self.today + timedelta(days=1)
         count = self.store.load_settings().exercises_per_day
         total = len(review.draw_exercises(progress, count, day, self._rng, added))
-        due = sum(review.is_due(p, day) for p in progress.values())
-        extra = sum(not review.is_due(progress[i], day) for i in added)
-        return Tomorrow(due=due, added=extra, new=total - due - extra)
+        return Tomorrow(chosen=len(added), automatic=total - len(added))
 
     def _record(
         self, exercise_id: int, outcome: Outcome, progress: Progress

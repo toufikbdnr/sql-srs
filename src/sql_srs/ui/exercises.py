@@ -1,11 +1,10 @@
 from datetime import timedelta
-from typing import Literal
 
 import streamlit as st
 
 from sql_srs.insights import MAIN_TOPICS, main_topic
 from sql_srs.models import Exercise, Progress, Tomorrow
-from sql_srs.review import LAST_LEVEL, is_due, is_new
+from sql_srs.review import is_due
 from sql_srs.trainer import MAX_ADDED, Trainer
 from sql_srs.ui.layout import (
     DIFFICULTY_COLORS,
@@ -13,199 +12,134 @@ from sql_srs.ui.layout import (
     card,
     empty_state,
     page_title,
-    show_badges,
 )
 from sql_srs.ui.state import get_exercises, get_trainer
 
-CARDS_PER_ROW = 3
-SEARCH, DIFFICULTY, STATUS = FILTERS = (
-    "title_filter",
-    "difficulty_filter",
-    "status_filter",
-)
-Status = Literal["New", "In progress", "Mastered"]
-STATUSES: tuple[Status, ...] = ("New", "In progress", "Mastered")
+SEARCH = "title_search"
+BUTTON_WIDTH = 124
 
 
 def exercises() -> None:
     page_title(
         "Exercises",
-        "Each day brings the reviews that are due, then new exercises. "
-        "Add the ones you want to be sure to practice tomorrow.",
+        "Tomorrow's review is prepared for you. "
+        "Add the exercises you want in it: they replace new ones picked at random.",
         ICONS["exercises"],
     )
     trainer = get_trainer()
-    show_tomorrow(trainer.tomorrow())
-    show_filters()
-    show_sections(trainer)
-
-
-def show_tomorrow(tomorrow: Tomorrow) -> None:
-    noun = "exercise" if tomorrow.total == 1 else "exercises"
-    reasons = {
-        "added by you": tomorrow.added,
-        "due for review": tomorrow.due,
-        "new, picked at random": tomorrow.new,
-    }
-    with card("tomorrow", gap="xxsmall"):
-        st.subheader(
-            f":material/event: Tomorrow's review: {tomorrow.total} {noun}",
-            anchor=False,
+    show_tomorrow(trainer.tomorrow(), trainer.added())
+    shown = choose_exercises()
+    if shown:
+        show_list(trainer, shown)
+    else:
+        empty_state(
+            ":material/search_off:",
+            "No exercise has this title",
+            "Try another word, or pick a topic.",
         )
-        st.caption(" · ".join(f"{n} {reason}" for reason, n in reasons.items() if n))
+        st.button("Clear the search", on_click=clear_search)
 
 
-def show_filters() -> None:
-    title, difficulty, status = st.columns([2, 1, 1])
-    title.text_input(
+def show_tomorrow(tomorrow: Tomorrow, added: tuple[int, ...]) -> None:
+    with card("tomorrow", gap="xxsmall"):
+        st.subheader(f":material/event: {describe(tomorrow)}", anchor=False)
+        if added:
+            titles = " · ".join(get_exercises()[i].title for i in added)
+            st.caption(f"Your choice: {titles}")
+
+
+def describe(tomorrow: Tomorrow) -> str:
+    noun = "exercise" if tomorrow.total == 1 else "exercises"
+    parts = [f"Tomorrow's review: {tomorrow.total} {noun}"]
+    if tomorrow.chosen:
+        parts.append(f"{tomorrow.chosen} chosen by you")
+    if tomorrow.automatic:
+        count = tomorrow.automatic if tomorrow.chosen else "all"
+        parts.append(f"{count} picked automatically")
+    return ", ".join(parts)
+
+
+def choose_exercises() -> list[Exercise]:
+    """Return the exercises of one topic, or those found by title in all of them."""
+    every = sorted(
+        get_exercises().values(),
+        key=lambda exercise: list(DIFFICULTY_COLORS).index(exercise.difficulty),
+    )
+    used = {main_topic(exercise) for exercise in every}
+    topics = [topic for topic in MAIN_TOPICS if topic in used]
+    search = st.text_input(
         "Search by title",
         key=SEARCH,
-        placeholder="Search by title",
+        placeholder="Search in all the topics",
         icon=":material/search:",
         type="search",
         live=True,
         label_visibility="collapsed",
-        on_change=open_sections,
     )
-    difficulty.selectbox(
-        "Difficulty",
-        DIFFICULTY_COLORS,
-        index=None,
-        key=DIFFICULTY,
-        format_func=str.capitalize,
-        placeholder="Any difficulty",
+    words = search.strip().lower()
+    topic = st.pills(
+        "Topic",
+        topics,
+        default=topics[0],
+        required=True,
+        key="topic",
+        disabled=bool(words),
         label_visibility="collapsed",
-        on_change=open_sections,
     )
-    status.selectbox(
-        "Status",
-        STATUSES,
-        index=None,
-        key=STATUS,
-        placeholder="Any status",
-        label_visibility="collapsed",
-        on_change=open_sections,
-    )
+    if words:
+        return [exercise for exercise in every if words in exercise.title.lower()]
+    return [exercise for exercise in every if main_topic(exercise) == topic]
 
 
-def open_sections() -> None:
-    """Open every section to show what matches, or only the first one."""
-    is_filtered = any(st.session_state[key] for key in FILTERS)
-    for topic in MAIN_TOPICS:
-        st.session_state[section_key(topic)] = is_filtered
-    if not is_filtered:
-        st.session_state[section_key(main_topic(first_exercise()))] = True
-
-
-def first_exercise() -> Exercise:
-    return next(iter(get_exercises().values()))
-
-
-def section_key(topic: str) -> str:
-    return f"section-{topic}"
-
-
-def clear_filters() -> None:
+def clear_search() -> None:
     st.session_state[SEARCH] = ""
-    st.session_state[DIFFICULTY] = st.session_state[STATUS] = None
-    open_sections()
 
 
-def show_sections(trainer: Trainer) -> None:
+def show_list(trainer: Trainer, shown: list[Exercise]) -> None:
     progress, added = trainer.progress(), trainer.added()
-    sections: dict[str, list[Exercise]] = {topic: [] for topic in MAIN_TOPICS}
-    for exercise in get_exercises().values():
-        if matches_filters(exercise, progress[exercise.id]):
-            sections[main_topic(exercise)].append(exercise)
-    if not any(sections.values()):
-        empty_state(
-            ":material/filter_alt_off:",
-            "No exercise matches these filters",
-            "Remove a filter to see more exercises.",
-        )
-        st.button("Clear the filters", on_click=clear_filters)
-        return
-    for topic, shown in sections.items():
-        if shown:
-            show_section(trainer, topic, shown, progress, added)
+    st.caption("From easy to hard. Click a title to read the question.")
+    with card("list", gap="xsmall"):
+        for exercise in shown:
+            with st.container(horizontal=True, wrap=False, key=f"row-{exercise.id}"):
+                show_choice(trainer, exercise.id, progress[exercise.id], added)
+                show_title(exercise, progress[exercise.id])
 
 
-def matches_filters(exercise: Exercise, progress: Progress) -> bool:
-    title, difficulty, status = (st.session_state[key] for key in FILTERS)
-    return (
-        title.strip().lower() in exercise.title.lower()
-        and difficulty in (None, exercise.difficulty)
-        and status in (None, status_of(progress))
+def show_title(exercise: Exercise, progress: Progress) -> None:
+    color = DIFFICULTY_COLORS[exercise.difficulty]
+    label = (
+        f"**{exercise.title}** "
+        f":{color}-badge[{exercise.difficulty.capitalize()}] "
+        f":gray[Level&nbsp;{progress.level}]"
     )
-
-
-def status_of(progress: Progress) -> Status:
-    if progress.level == LAST_LEVEL:
-        return "Mastered"
-    return "New" if is_new(progress) else "In progress"
-
-
-def show_section(
-    trainer: Trainer,
-    topic: str,
-    shown: list[Exercise],
-    progress: dict[int, Progress],
-    added: tuple[int, ...],
-) -> None:
-    count = sum(exercise.id in added for exercise in shown)
-    label = f"**{topic}** :gray[· {len(shown)}]"
-    if count:
-        label += f" :green[· {count} added]"
-    section = st.expander(
-        label,
-        expanded=topic == main_topic(first_exercise()),
-        key=section_key(topic),
-        on_change="rerun",
-    )
-    if not section.open:
-        return
-    with section:
-        for start in range(0, len(shown), CARDS_PER_ROW):
-            row = shown[start : start + CARDS_PER_ROW]
-            for column, exercise in zip(st.columns(CARDS_PER_ROW), row, strict=False):
-                with column:
-                    show_card(trainer, exercise, progress[exercise.id], added)
-
-
-def show_card(
-    trainer: Trainer, exercise: Exercise, progress: Progress, added: tuple[int, ...]
-) -> None:
-    with card(f"exercise-{exercise.id}", gap="small"):
-        st.markdown(f"**{exercise.title}**")
-        show_badges(exercise, [f"Level {progress.level} of {LAST_LEVEL}"])
-        show_choice(trainer, exercise.id, progress, added)
-        with st.expander("Question", type="compact"):
-            st.write(exercise.question)
+    with st.expander(label, key=f"question-{exercise.id}", type="compact"):
+        st.write(exercise.question)
 
 
 def show_choice(
     trainer: Trainer, exercise_id: int, progress: Progress, added: tuple[int, ...]
 ) -> None:
-    """Show the button to add the exercise, or why it is already there."""
+    """Show the button to add or remove the exercise, or why there is none."""
     if exercise_id in added:
-        with st.container(horizontal=True, vertical_alignment="center"):
-            st.badge("Added", icon=":material/check:", color="green")
-            st.button(
-                "Undo",
-                key=f"remove-{exercise_id}",
-                icon=":material/undo:",
-                type="tertiary",
-                on_click=trainer.remove_from_tomorrow,
-                args=(exercise_id,),
-            )
+        st.button(
+            "Remove",
+            key=f"remove-{exercise_id}",
+            icon=":material/check:",
+            type="primary",
+            width=BUTTON_WIDTH,
+            on_click=trainer.remove_from_tomorrow,
+            args=(exercise_id,),
+        )
         return
     is_planned = is_due(progress, trainer.today + timedelta(days=1))
     is_full = len(added) >= MAX_ADDED
     help_ = f"You can add up to {MAX_ADDED} exercises." if is_full else None
     st.button(
-        "Already due" if is_planned else "Add to tomorrow's review",
+        "Already due" if is_planned else "Add",
         key=f"add-{exercise_id}",
-        icon=":material/event_available:" if is_planned else ":material/add:",
+        icon=None if is_planned else ":material/add:",
+        type="tertiary" if is_planned else "secondary",
+        width=BUTTON_WIDTH,
         help="It comes back by tomorrow on its own." if is_planned else help_,
         disabled=is_planned or is_full,
         on_click=trainer.add_to_tomorrow,

@@ -54,15 +54,14 @@ class DailyPlan:
 
 @dataclass(frozen=True)
 class Tomorrow:
-    """Number of exercises foreseen tomorrow, by the reason they are there."""
+    """Number of exercises foreseen tomorrow."""
 
-    due: int
-    added: int
-    new: int
+    chosen: int
+    automatic: int
 
     @property
     def total(self) -> int:
-        return self.due + self.added + self.new
+        return self.chosen + self.automatic
 
 
 @dataclass(frozen=True)

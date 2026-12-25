@@ -3,6 +3,8 @@
 Practice SQL with spaced repetition: 84 exercises, from joins to window
 functions, that come back just before you forget them.
 
+**[Try the online demo](https://sql-srs-tb.streamlit.app)**
+
 ![Practice page: question and tables on the left, SQL editor on the right, results below with the differences in color](docs/practice.png)
 
 ## How it works

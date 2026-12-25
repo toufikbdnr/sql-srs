@@ -4,8 +4,10 @@ import pytest
 
 from sql_srs.exercises.library import load_exercises
 from sql_srs.insights import (
+    MAIN_TOPICS,
     TOPICS,
     activity,
+    main_topic,
     streak,
     success_rate,
     topic_mastery,
@@ -33,6 +35,14 @@ def test_every_theme_belongs_to_one_topic():
 
 def test_topics_of_an_exercise_are_listed_once():
     assert topics_of(exercise(1, "SUM", "AVG", "CTE")) == ["Aggregates", "CTEs"]
+
+
+def test_main_topic_is_the_most_advanced_one():
+    assert main_topic(exercise(1, "SUM", "ORDER BY", "OVER")) == "Windows"
+
+
+def test_every_topic_has_a_rank():
+    assert set(MAIN_TOPICS) == set(TOPICS)
 
 
 def test_topic_mastery_averages_levels_and_counts_an_exercise_once():

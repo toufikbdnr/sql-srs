@@ -2,14 +2,14 @@
 
 from collections.abc import Iterable
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 from random import Random
 
 from sql_srs import review
-from sql_srs.models import DailyPlan, DayStats, Outcome, Progress
+from sql_srs.models import DailyPlan, DayStats, Outcome, Progress, Tomorrow
 from sql_srs.storage import ProgressStore
 
-MAX_PLANNED_FOR_TOMORROW = 10
+MAX_ADDED = 10
 
 
 class Trainer:
@@ -35,9 +35,13 @@ class Trainer:
         plan = self.store.load_plan()
         if plan is None or plan.day != self.today:
             count = self.store.load_settings().exercises_per_day
-            drawn = review.draw_exercises(self.progress(), count, self.today, self._rng)
+            added = self.store.load_added()
+            drawn = review.draw_exercises(
+                self.progress(), count, self.today, self._rng, added
+            )
             plan = DailyPlan(self.today, drawn)
             self.store.save_plan(plan)
+            self.store.save_added(())
         return plan
 
     def succeed(self, exercise_id: int) -> Progress:
@@ -64,22 +68,28 @@ class Trainer:
         self._save(exercise_id, progress, self.plan())
         return progress
 
-    def can_plan_for_tomorrow(self, exercise_id: int) -> bool:
-        """Only new exercises can be planned, up to a daily limit."""
-        progress = self.progress()
-        planned = [
-            p for p in progress.values() if p.due and p.level == 0 and not p.reviews
-        ]
-        return (
-            review.is_new(progress[exercise_id])
-            and len(planned) < MAX_PLANNED_FOR_TOMORROW
-        )
+    def added(self) -> tuple[int, ...]:
+        """Exercises the user added to the review of tomorrow."""
+        self.plan()  # a new day first takes those added the day before
+        return self.store.load_added()
 
-    def plan_for_tomorrow(self, exercise_id: int) -> None:
-        current = self.progress()[exercise_id]
-        self.store.save_progress(
-            exercise_id, review.plan_for_tomorrow(current, self.today)
-        )
+    def add_to_tomorrow(self, exercise_id: int) -> None:
+        added = self.added()
+        if exercise_id not in added and len(added) < MAX_ADDED:
+            self.store.save_added((*added, exercise_id))
+
+    def remove_from_tomorrow(self, exercise_id: int) -> None:
+        self.store.save_added(tuple(i for i in self.added() if i != exercise_id))
+
+    def tomorrow(self) -> Tomorrow:
+        """Foresee the review of tomorrow, if nothing else is reviewed today."""
+        added, progress = self.added(), self.progress()
+        day = self.today + timedelta(days=1)
+        count = self.store.load_settings().exercises_per_day
+        total = len(review.draw_exercises(progress, count, day, self._rng, added))
+        due = sum(review.is_due(p, day) for p in progress.values())
+        extra = sum(not review.is_due(progress[i], day) for i in added)
+        return Tomorrow(due=due, added=extra, new=total - due - extra)
 
     def _record(
         self, exercise_id: int, outcome: Outcome, progress: Progress

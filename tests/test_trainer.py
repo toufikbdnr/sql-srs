@@ -3,7 +3,7 @@ from random import Random
 
 import pytest
 
-from sql_srs.models import DayStats, Progress
+from sql_srs.models import DayStats, Progress, Tomorrow
 from sql_srs.storage import MemoryStore
 from sql_srs.trainer import Trainer
 
@@ -75,12 +75,42 @@ def test_exercises_added_later_are_available(store):
     assert set(open_app(store, exercises=[1, 2]).progress()) == {1, 2}
 
 
-def test_planning_for_tomorrow_is_limited_to_new_exercises(store):
+def test_added_exercises_come_the_next_day_only(store):
+    due = TODAY + timedelta(days=8)
+    store.save_progress(20, Progress(level=3, reviews=3, due=due))
+    store.save_progress(19, Progress(level=7, reviews=7))
     trainer = open_app(store)
-    store.save_progress(20, Progress(level=1))
-    assert not trainer.can_plan_for_tomorrow(20)
-    for exercise_id in range(1, 11):
-        assert trainer.can_plan_for_tomorrow(exercise_id)
-        trainer.plan_for_tomorrow(exercise_id)
-    assert not trainer.can_plan_for_tomorrow(11)
-    assert set(range(1, 11)) <= set(open_app(store, days=1).plan().exercise_ids)
+    trainer.add_to_tomorrow(20)
+    trainer.add_to_tomorrow(19)
+    assert not {19, 20} & set(trainer.plan().exercise_ids)
+    assert store.load_progress()[20].due == due
+    assert open_app(store, days=1).plan().exercise_ids[:2] == (20, 19)
+    assert open_app(store, days=1).added() == ()
+    assert not {19, 20} & set(open_app(store, days=2).plan().exercise_ids)
+
+
+def test_added_exercise_can_be_removed(store):
+    store.save_progress(20, Progress(level=1, due=TODAY + timedelta(days=8)))
+    trainer = open_app(store)
+    trainer.add_to_tomorrow(20)
+    trainer.remove_from_tomorrow(20)
+    assert trainer.added() == ()
+    assert 20 not in open_app(store, days=1).plan().exercise_ids
+
+
+def test_added_exercises_are_limited_and_counted_once(store):
+    trainer = open_app(store)
+    trainer.add_to_tomorrow(1)
+    for exercise_id in range(1, 13):
+        trainer.add_to_tomorrow(exercise_id)
+    assert trainer.added() == tuple(range(1, 11))
+
+
+def test_tomorrow_is_foreseen_as_it_will_be_drawn(store):
+    store.save_progress(1, Progress(level=1, due=TODAY + timedelta(days=1)))
+    trainer = open_app(store)
+    assert trainer.tomorrow() == Tomorrow(due=1, added=0, new=4)
+    trainer.add_to_tomorrow(2)
+    trainer.add_to_tomorrow(1)  # already due: not counted twice
+    assert trainer.tomorrow() == Tomorrow(due=1, added=1, new=3)
+    assert len(open_app(store, days=1).plan().exercise_ids) == 5

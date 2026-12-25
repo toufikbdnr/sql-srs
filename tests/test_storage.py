@@ -26,6 +26,7 @@ def test_new_store_is_empty(open_store):
     assert store.load_progress() == {}
     assert store.load_settings() == Settings()
     assert store.load_plan() is None
+    assert store.load_added() == ()
     assert store.load_history() == {}
 
 
@@ -35,11 +36,13 @@ def test_saved_data_is_found_again(open_store):
     store.save_progress(1, Progress())
     store.save_settings(settings)
     store.save_review(3, PROGRESS, PLAN, DayStats(2, 1, 0))
+    store.save_added((8, 1))
 
     store = open_store()
     assert store.load_progress() == {1: Progress(), 3: PROGRESS}
     assert store.load_settings() == settings
     assert store.load_plan() == PLAN
+    assert store.load_added() == (8, 1)
     assert store.load_history() == {DAY: DayStats(2, 1, 0)}
 
 
@@ -56,6 +59,19 @@ def test_failed_review_saves_nothing(tmp_path):
         store.save_review(3, PROGRESS, PLAN, DayStats(None, 1, 0))
     assert store.load_progress() == {}
     assert store.load_plan() is None
+
+
+def test_database_of_the_previous_version_is_completed(tmp_path):
+    path = tmp_path / "progress.sqlite"
+    SqliteStore(path).save_progress(3, PROGRESS)
+    with sqlite3.connect(path) as con:
+        con.execute("DROP TABLE added")
+        con.execute("PRAGMA user_version = 1")
+
+    store = SqliteStore(path)
+    store.save_added((3,))
+    assert store.load_progress() == {3: PROGRESS}
+    assert store.load_added() == (3,)
 
 
 def test_progress_of_the_first_sqlite_version_is_imported(tmp_path):

@@ -1,6 +1,6 @@
 """Spaced repetition rules, as pure functions: no clock, no storage."""
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import replace
 from datetime import date, timedelta
 from random import Random
@@ -24,16 +24,21 @@ def is_due(progress: Progress, today: date) -> bool:
 
 
 def draw_exercises(
-    progress: Mapping[int, Progress], count: int, today: date, rng: Random
+    progress: Mapping[int, Progress],
+    count: int,
+    today: date,
+    rng: Random,
+    added: Collection[int] = (),
 ) -> tuple[int, ...]:
-    """Pick every due exercise, oldest first, then new ones up to `count`."""
+    """Pick the due exercises, those added by the user, then new ones up to `count`."""
     due = sorted(
         (i for i, p in progress.items() if is_due(p, today)),
         key=lambda i: (progress[i].due, i),
     )
-    new = sorted(i for i, p in progress.items() if is_new(p))
-    missing = min(max(count - len(due), 0), len(new))
-    return (*due, *rng.sample(new, missing))
+    chosen = [*due, *(i for i in added if i in progress and i not in due)]
+    new = sorted(i for i, p in progress.items() if is_new(p) and i not in chosen)
+    missing = min(max(count - len(chosen), 0), len(new))
+    return (*chosen, *rng.sample(new, missing))
 
 
 def succeed(progress: Progress, intervals: tuple[int, ...], today: date) -> Progress:
@@ -57,10 +62,6 @@ def choose_level(
 ) -> Progress:
     """Replace the level just reached by a lower one, to review sooner."""
     return replace(progress, level=level, due=today + timedelta(days=intervals[level]))
-
-
-def plan_for_tomorrow(progress: Progress, today: date) -> Progress:
-    return replace(progress, due=today + timedelta(days=1))
 
 
 def total_level(progress: Mapping[int, Progress]) -> int:

@@ -53,6 +53,19 @@ class DailyPlan:
 
 
 @dataclass(frozen=True)
+class Tomorrow:
+    """Number of exercises foreseen tomorrow, by the reason they are there."""
+
+    due: int
+    added: int
+    new: int
+
+    @property
+    def total(self) -> int:
+        return self.due + self.added + self.new
+
+
+@dataclass(frozen=True)
 class DayStats:
     """Results of one day, kept to draw the progress over time."""
 

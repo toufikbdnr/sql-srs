@@ -35,7 +35,13 @@ CREATE TABLE history (
     failed INTEGER NOT NULL
 );
 """
-SCHEMA_VERSION = 1
+ADDED_SCHEMA = """
+CREATE TABLE added (
+    position INTEGER PRIMARY KEY,
+    exercise_id INTEGER NOT NULL UNIQUE
+)
+"""
+SCHEMA_VERSION = 2
 OLD_NEVER = "2100-01-01"
 
 
@@ -45,13 +51,16 @@ class SqliteStore:
         path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as con:
             con.execute("BEGIN IMMEDIATE")
-            if con.execute("PRAGMA user_version").fetchone()[0] < SCHEMA_VERSION:
+            version = con.execute("PRAGMA user_version").fetchone()[0]
+            if version < 1:
                 for statement in filter(str.strip, SCHEMA.split(";")):
                     con.execute(statement)
                 if con.execute(
                     "SELECT 1 FROM sqlite_master WHERE name = 'exercise_progress'"
                 ).fetchone():
                     _import_old_tables(con)
+            if version < SCHEMA_VERSION:
+                con.execute(ADDED_SCHEMA)
                 con.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
     @contextmanager
@@ -106,6 +115,19 @@ class SqliteStore:
     def save_plan(self, plan: DailyPlan) -> None:
         with self._connect() as con:
             _write_plan(con, plan)
+
+    def load_added(self) -> tuple[int, ...]:
+        with self._connect() as con:
+            rows = con.execute("SELECT exercise_id FROM added ORDER BY position")
+            return tuple(exercise_id for (exercise_id,) in rows)
+
+    def save_added(self, exercise_ids: tuple[int, ...]) -> None:
+        with self._connect() as con:
+            con.execute("DELETE FROM added")
+            con.executemany(
+                "INSERT INTO added (exercise_id) VALUES (?)",
+                [(exercise_id,) for exercise_id in exercise_ids],
+            )
 
     def load_history(self) -> dict[date, DayStats]:
         with self._connect() as con:

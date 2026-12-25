@@ -1,12 +1,12 @@
-from datetime import date
+from datetime import timedelta
+from typing import Literal
 
-import pandas as pd
 import streamlit as st
 
-from sql_srs.insights import TOPICS
-from sql_srs.models import Exercise, Progress
-from sql_srs.review import LAST_LEVEL
-from sql_srs.trainer import MAX_PLANNED_FOR_TOMORROW, Trainer
+from sql_srs.insights import MAIN_TOPICS, main_topic
+from sql_srs.models import Exercise, Progress, Tomorrow
+from sql_srs.review import LAST_LEVEL, is_due, is_new
+from sql_srs.trainer import MAX_ADDED, Trainer
 from sql_srs.ui.layout import (
     DIFFICULTY_COLORS,
     ICONS,
@@ -14,124 +14,200 @@ from sql_srs.ui.layout import (
     empty_state,
     page_title,
     show_badges,
-    show_rows,
 )
-from sql_srs.ui.state import expected_rows, get_exercises, get_trainer, table_rows
+from sql_srs.ui.state import get_exercises, get_trainer
 
-PANEL_HEIGHT = 640
-PREVIEW_ROWS = 5
-FILTERS = ("topic_filter", "difficulty_filter", "level_filter")
+CARDS_PER_ROW = 3
+SEARCH, DIFFICULTY, STATUS = FILTERS = (
+    "title_filter",
+    "difficulty_filter",
+    "status_filter",
+)
+Status = Literal["New", "In progress", "Mastered"]
+STATUSES: tuple[Status, ...] = ("New", "In progress", "Mastered")
 
 
 def exercises() -> None:
     page_title(
-        "Exercises", "Browse them all, and pick some for tomorrow.", ICONS["exercises"]
+        "Exercises",
+        "Each day brings the reviews that are due, then new exercises. "
+        "Add the ones you want to be sure to practice tomorrow.",
+        ICONS["exercises"],
     )
     trainer = get_trainer()
-    progress = trainer.progress()
-    catalog, preview = st.columns([3, 2], gap="medium")
-    with catalog:
-        exercise_id = show_catalog(progress)
-    with preview, card("preview", height=PANEL_HEIGHT):
-        if exercise_id is None:
-            st.caption("The exercise you select is previewed here.")
-        else:
-            show_preview(trainer, get_exercises()[exercise_id])
+    show_tomorrow(trainer.tomorrow())
+    show_filters()
+    show_sections(trainer)
+
+
+def show_tomorrow(tomorrow: Tomorrow) -> None:
+    noun = "exercise" if tomorrow.total == 1 else "exercises"
+    reasons = {
+        "added by you": tomorrow.added,
+        "due for review": tomorrow.due,
+        "new, picked at random": tomorrow.new,
+    }
+    with card("tomorrow", gap="xxsmall"):
+        st.subheader(
+            f":material/event: Tomorrow's review: {tomorrow.total} {noun}",
+            anchor=False,
+        )
+        st.caption(" · ".join(f"{n} {reason}" for reason, n in reasons.items() if n))
+
+
+def show_filters() -> None:
+    title, difficulty, status = st.columns([2, 1, 1])
+    title.text_input(
+        "Search by title",
+        key=SEARCH,
+        placeholder="Search by title",
+        icon=":material/search:",
+        type="search",
+        live=True,
+        label_visibility="collapsed",
+        on_change=open_sections,
+    )
+    difficulty.selectbox(
+        "Difficulty",
+        DIFFICULTY_COLORS,
+        index=None,
+        key=DIFFICULTY,
+        format_func=str.capitalize,
+        placeholder="Any difficulty",
+        label_visibility="collapsed",
+        on_change=open_sections,
+    )
+    status.selectbox(
+        "Status",
+        STATUSES,
+        index=None,
+        key=STATUS,
+        placeholder="Any status",
+        label_visibility="collapsed",
+        on_change=open_sections,
+    )
+
+
+def open_sections() -> None:
+    """Open every section to show what matches, or only the first one."""
+    is_filtered = any(st.session_state[key] for key in FILTERS)
+    for topic in MAIN_TOPICS:
+        st.session_state[section_key(topic)] = is_filtered
+    if not is_filtered:
+        st.session_state[section_key(main_topic(first_exercise()))] = True
+
+
+def first_exercise() -> Exercise:
+    return next(iter(get_exercises().values()))
+
+
+def section_key(topic: str) -> str:
+    return f"section-{topic}"
 
 
 def clear_filters() -> None:
-    for key in FILTERS:
-        st.session_state[key] = []
+    st.session_state[SEARCH] = ""
+    st.session_state[DIFFICULTY] = st.session_state[STATUS] = None
+    open_sections()
 
 
-def show_catalog(progress: dict[int, Progress]) -> int | None:
-    """Show the filtered exercises, and return the one selected."""
-    topics_column, difficulty_column, levels_column = st.columns(3)
-    topics = topics_column.multiselect(
-        "Topics", TOPICS, placeholder="All topics", key=FILTERS[0]
-    )
-    difficulties = difficulty_column.multiselect(
-        "Difficulty",
-        DIFFICULTY_COLORS,
-        format_func=str.capitalize,
-        placeholder="Any difficulty",
-        key=FILTERS[1],
-    )
-    levels = levels_column.multiselect(
-        "Levels", range(LAST_LEVEL + 1), placeholder="All levels", key=FILTERS[2]
-    )
-    themes = {theme for topic in topics for theme in TOPICS[topic]}
-    shown = [
-        exercise
-        for exercise in get_exercises().values()
-        if (not topics or themes & set(exercise.themes))
-        and (not difficulties or exercise.difficulty in difficulties)
-        and (not levels or progress[exercise.id].level in levels)
-    ]
-    if not shown:
+def show_sections(trainer: Trainer) -> None:
+    progress, added = trainer.progress(), trainer.added()
+    sections: dict[str, list[Exercise]] = {topic: [] for topic in MAIN_TOPICS}
+    for exercise in get_exercises().values():
+        if matches_filters(exercise, progress[exercise.id]):
+            sections[main_topic(exercise)].append(exercise)
+    if not any(sections.values()):
         empty_state(
             ":material/filter_alt_off:",
             "No exercise matches these filters",
             "Remove a filter to see more exercises.",
         )
         st.button("Clear the filters", on_click=clear_filters)
-        return None
-    table = pd.DataFrame(
-        {
-            "Exercise": [exercise.title for exercise in shown],
-            "Difficulty": [[e.difficulty.capitalize()] for e in shown],
-            "Themes": [list(exercise.themes) for exercise in shown],
-            "Level": [progress[exercise.id].level for exercise in shown],
-            "Next review": pd.to_datetime(
-                [next_review(progress[exercise.id]) for exercise in shown]
-            ),
-        }
+        return
+    for topic, shown in sections.items():
+        if shown:
+            show_section(trainer, topic, shown, progress, added)
+
+
+def matches_filters(exercise: Exercise, progress: Progress) -> bool:
+    title, difficulty, status = (st.session_state[key] for key in FILTERS)
+    return (
+        title.strip().lower() in exercise.title.lower()
+        and difficulty in (None, exercise.difficulty)
+        and status in (None, status_of(progress))
     )
-    event = st.dataframe(
-        table,
-        key="catalog",
-        height=PANEL_HEIGHT - 84,
-        hide_index=True,
-        placeholder="",
-        on_select="rerun",
-        selection_mode="single-row-required",
-        column_config={
-            "Exercise": st.column_config.TextColumn(width=250),
-            "Difficulty": st.column_config.MultiselectColumn(
-                options=[name.capitalize() for name in DIFFICULTY_COLORS],
-                color=list(DIFFICULTY_COLORS.values()),
-                width=90,
-            ),
-            "Themes": st.column_config.ListColumn(width=190),
-            "Level": st.column_config.ProgressColumn(
-                min_value=0, max_value=LAST_LEVEL, format="%d", width="small"
-            ),
-            "Next review": st.column_config.DateColumn(format="D MMM", width="small"),
-        },
+
+
+def status_of(progress: Progress) -> Status:
+    if progress.level == LAST_LEVEL:
+        return "Mastered"
+    return "New" if is_new(progress) else "In progress"
+
+
+def show_section(
+    trainer: Trainer,
+    topic: str,
+    shown: list[Exercise],
+    progress: dict[int, Progress],
+    added: tuple[int, ...],
+) -> None:
+    count = sum(exercise.id in added for exercise in shown)
+    label = f"**{topic}** :gray[· {len(shown)}]"
+    if count:
+        label += f" :green[· {count} added]"
+    section = st.expander(
+        label,
+        expanded=topic == main_topic(first_exercise()),
+        key=section_key(topic),
+        on_change="rerun",
     )
-    rows = event.selection.rows
-    return shown[rows[0] if rows and rows[0] < len(shown) else 0].id
+    if not section.open:
+        return
+    with section:
+        for start in range(0, len(shown), CARDS_PER_ROW):
+            row = shown[start : start + CARDS_PER_ROW]
+            for column, exercise in zip(st.columns(CARDS_PER_ROW), row, strict=False):
+                with column:
+                    show_card(trainer, exercise, progress[exercise.id], added)
 
 
-def next_review(progress: Progress) -> date | None:
-    """A mastered exercise keeps its last date, but never comes back."""
-    return None if progress.level == LAST_LEVEL else progress.due
+def show_card(
+    trainer: Trainer, exercise: Exercise, progress: Progress, added: tuple[int, ...]
+) -> None:
+    with card(f"exercise-{exercise.id}", gap="small"):
+        st.markdown(f"**{exercise.title}**")
+        show_badges(exercise, [f"Level {progress.level} of {LAST_LEVEL}"])
+        show_choice(trainer, exercise.id, progress, added)
+        with st.expander("Question", type="compact"):
+            st.write(exercise.question)
 
 
-def show_preview(trainer: Trainer, exercise: Exercise) -> None:
-    st.header(exercise.title, anchor=False)
-    show_badges(exercise, exercise.themes)
-    st.write(exercise.question)
+def show_choice(
+    trainer: Trainer, exercise_id: int, progress: Progress, added: tuple[int, ...]
+) -> None:
+    """Show the button to add the exercise, or why it is already there."""
+    if exercise_id in added:
+        with st.container(horizontal=True, vertical_alignment="center"):
+            st.badge("Added", icon=":material/check:", color="green")
+            st.button(
+                "Undo",
+                key=f"remove-{exercise_id}",
+                icon=":material/undo:",
+                type="tertiary",
+                on_click=trainer.remove_from_tomorrow,
+                args=(exercise_id,),
+            )
+        return
+    is_planned = is_due(progress, trainer.today + timedelta(days=1))
+    is_full = len(added) >= MAX_ADDED
+    help_ = f"You can add up to {MAX_ADDED} exercises." if is_full else None
     st.button(
-        "Practice tomorrow",
-        icon=":material/event:",
-        on_click=trainer.plan_for_tomorrow,
-        args=(exercise.id,),
-        disabled=not trainer.can_plan_for_tomorrow(exercise.id),
-        help=f"For new exercises, up to {MAX_PLANNED_FOR_TOMORROW} at a time.",
+        "Already due" if is_planned else "Add to tomorrow's review",
+        key=f"add-{exercise_id}",
+        icon=":material/event_available:" if is_planned else ":material/add:",
+        help="It comes back by tomorrow on its own." if is_planned else help_,
+        disabled=is_planned or is_full,
+        on_click=trainer.add_to_tomorrow,
+        args=(exercise_id,),
     )
-    st.markdown("**Expected result**")
-    show_rows(expected_rows(exercise.id), PREVIEW_ROWS)
-    for name in exercise.tables:
-        st.markdown(f"Table `{name}`")
-        show_rows(table_rows(name), PREVIEW_ROWS)

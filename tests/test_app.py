@@ -8,6 +8,7 @@ import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from sql_srs import paths
+from sql_srs.exercises.library import load_exercises
 from sql_srs.models import DailyPlan, Progress
 from sql_srs.storage import SqliteStore
 from sql_srs.ui import practice
@@ -173,12 +174,27 @@ def test_dashboard_shows_charts_after_a_review(start_exercise, open_page):
     assert len(open_page("dashboard").get("plotly_chart")) == 5
 
 
-def test_filters_without_match_can_be_cleared(open_page):
+def titles(app):
+    """Titles of the exercise cards on screen."""
+    known = {f"**{exercise.title}**" for exercise in load_exercises().values()}
+    return [m.value.strip("*") for m in app.markdown if m.value in known]
+
+
+def test_filters_open_the_sections_that_match(open_page):
+    store().save_progress(75, Progress(7, reviews=7))
+    store().save_progress(76, Progress(0, reviews=1, due=TODAY))
     app = open_page("exercises")
-    app.multiselect(key="level_filter").set_value([7]).run()
-    assert app.subheader[0].value == "No exercise matches these filters"
+    assert len(titles(app)) == 16  # the joins, the only section open
+    app.text_input[0].set_value("row NUMBERS").run()
+    assert len(titles(app)) == 3
+    app.selectbox(key="status_filter").set_value("Mastered").run()
+    assert titles(app) == ["Row numbers"]
+    app.selectbox(key="status_filter").set_value("In progress").run()
+    assert titles(app) == ["Row numbers by department"]
+    app.selectbox(key="difficulty_filter").set_value("hard").run()
+    assert app.subheader[1].value == "No exercise matches these filters"
     click(app, "Clear the filters")
-    assert app.header[1].value == "Drinks and snacks"
+    assert len(titles(app)) == 16
 
 
 def test_only_the_differences_can_be_shown(start_exercise):
@@ -245,9 +261,22 @@ def test_summary_is_shown_when_every_exercise_is_done(start_exercise):
     assert app.subheader[0].value == "All done for today"
 
 
-def test_exercise_can_be_planned_for_tomorrow(open_page):
-    click(open_page("exercises"), "Practice tomorrow")
-    assert store().load_progress()[1].due == in_days(1)
+def test_exercise_can_be_added_to_tomorrow_and_removed(open_page):
+    app = open_page("exercises")
+    assert app.subheader[0].value.endswith("Tomorrow's review: 5 exercises")
+    click(app, "Add to tomorrow's review")
+    assert store().load_added() == (1,)
+    assert "1 added by you" in app.caption[1].value
+    click(app, "Undo")
+    assert store().load_added() == ()
+    assert "added" not in app.caption[1].value
+
+
+def test_exercise_already_due_cannot_be_added(open_page):
+    store().save_progress(1, Progress(2, due=in_days(1)))
+    app = open_page("exercises")
+    assert app.button(key="add-1").disabled
+    assert not app.button(key="add-2").disabled
 
 
 @pytest.mark.parametrize(

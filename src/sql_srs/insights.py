@@ -23,6 +23,27 @@ TOPICS = {
 }
 
 
+# An exercise is filed under its most advanced topic, the last one of this list.
+# Filters and sorting only ever support another topic.
+MAIN_TOPICS = (
+    "Sorting",
+    "Filters",
+    "Joins",
+    "Aggregates",
+    "Grouping",
+    "Expressions",
+    "CTEs",
+    "Windows",
+    "Grouping sets",
+    "Ranking",
+    "Window frames",
+)
+
+
+def main_topic(exercise: Exercise) -> str:
+    return max(topics_of(exercise), key=MAIN_TOPICS.index)
+
+
 def topics_of(exercise: Exercise) -> list[str]:
     return [topic for topic, themes in TOPICS.items() if themes & set(exercise.themes)]
 

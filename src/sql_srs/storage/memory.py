@@ -10,6 +10,7 @@ class MemoryStore:
         self._progress: dict[int, Progress] = {}
         self._settings = Settings()
         self._plan: DailyPlan | None = None
+        self._added: tuple[int, ...] = ()
         self._history: dict[date, DayStats] = {}
 
     def load_progress(self) -> dict[int, Progress]:
@@ -29,6 +30,12 @@ class MemoryStore:
 
     def save_plan(self, plan: DailyPlan) -> None:
         self._plan = plan
+
+    def load_added(self) -> tuple[int, ...]:
+        return self._added
+
+    def save_added(self, exercise_ids: tuple[int, ...]) -> None:
+        self._added = exercise_ids
 
     def load_history(self) -> dict[date, DayStats]:
         return dict(sorted(self._history.items()))
